@@ -274,6 +274,19 @@ img { display: block; max-width: 100%; }
 .participate-image { width: 210px; margin: 26px auto 4px; }
 .final-step { text-align: center; }
 
+.legal-page { max-width: 980px; }
+.legal-documents { display: grid; gap: 24px; }
+.legal-document { padding: 28px 34px; border: 1px solid #ddd3ca; background: #fff; }
+.legal-source-title { margin: 0 0 18px; color: var(--brown); font-size: 18px; text-align: left; }
+.legal-meta { margin: 0 0 22px; color: #8a7a6f; font-size: 12px; text-align: right; }
+.legal-copy { color: #554a43; }
+.legal-copy h2 { margin: 29px 0 12px; padding: 0 0 9px 13px; border-left: 4px solid var(--coral); border-bottom: 1px solid #e7ddd4; color: var(--brown); font-size: 18px; line-height: 1.55; text-align: left; }
+.legal-copy h2:first-child { margin-top: 0; }
+.legal-copy p { margin: 0 0 13px; font-size: 14px; line-height: 1.95; overflow-wrap: anywhere; }
+.legal-copy p:last-child { margin-bottom: 0; }
+.legal-copy .legal-clause { padding-left: 1.2em; text-indent: -1.2em; }
+.legal-copy .legal-definition { padding-left: 1.2em; }
+
 .site-footer { margin-top: 30px; background: #e9dfd5; }
 .footer-inner { width: min(1100px, calc(100% - 48px)); margin: 0 auto; padding: 40px 0 24px; text-align: center; }
 .footer-brand { display: block; width: 190px; margin: 0 auto 25px; }
@@ -370,6 +383,10 @@ img { display: block; max-width: 100%; }
   .nanny-step p, .nanny-lead { font-size: 14px; }
   .faq-item h3 { font-size: 15px; }
   .faq-answer { font-size: 14px; }
+  .legal-documents { gap: 16px; }
+  .legal-document { padding: 22px 16px; }
+  .legal-copy h2 { margin-top: 24px; font-size: 16px; }
+  .legal-copy p { font-size: 13px; }
   .footer-inner { width: calc(100% - 34px); padding-top: 32px; }
   .footer-links { gap: 11px 16px; font-size: 12px; }
 }

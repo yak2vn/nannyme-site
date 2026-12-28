@@ -1,5 +1,6 @@
 import { useState } from "react";
 import assetManifest from "./assetManifest.json";
+import { legalContent } from "./legalContent.js";
 
 const appUrl = "https://app.nannyme.love";
 const media = (name) => assetManifest[name] || `/assets/${name}`;
@@ -20,7 +21,7 @@ const navItems = [
 
 const socials = [
   ["Instagram", "home-icon_sns-c_insta.png", "https://www.instagram.com/nannyme_official/"],
-  ["X", "home-icon_sns-c_tw.png", "https://mobile.twitter.com/nannyme_love"],
+  ["X", "x-logo.svg", "https://x.com/nannyme_love"],
   ["YouTube", "home-icon_sns-c_youtube.png", "https://www.youtube.com/channel/UCm3KI3ehaJytxFC_PZ0eI-A"],
   ["Facebook", "home-icon_sns-c_fb.png", "https://www.facebook.com/NannyME.official"],
   ["TikTok", "TikTok.png", "https://www.tiktok.com/@nannyme_official"],
@@ -79,12 +80,12 @@ function SocialRail() {
 }
 
 const footerLinks = [
-  ["お問い合わせ", "https://nannyme.love/contact/"],
-  ["Nanny利用規約", "https://nannyme.love/nanny-user-policy/"],
-  ["ME利用規約", "https://nannyme.love/me-user-policy/"],
-  ["キャンセルポリシー", "https://nannyme.love/cancellation-policy/"],
-  ["プライバシーポリシー", "https://nannyme.love/privacy-policy/"],
-  ["特定商取引法に基づく表記", "https://nannyme.love/tokushoho/"],
+  ["お問い合わせ", "/contact/"],
+  ["Nanny利用規約", "/nanny-user-policy/"],
+  ["ME利用規約", "/me-user-policy/"],
+  ["キャンセルポリシー", "/cancellation-policy/"],
+  ["プライバシーポリシー", "/privacy-policy/"],
+  ["特定商取引法に基づく表記", "/tokushoho/"],
   ["運営会社", "https://nanairo7.jp/about/"],
 ];
 
@@ -254,7 +255,7 @@ function HomePage() {
               </article>
             ))}
           </div>
-          <a className="outline-link" href="https://mobile.twitter.com/nannyme_love" target="_blank" rel="noreferrer">X で見る</a>
+          <a className="outline-link" href="https://x.com/nannyme_love" target="_blank" rel="noreferrer">X で見る</a>
         </div>
       </section>
       <section className="reviews page-width">
@@ -413,7 +414,7 @@ function FAQPage() {
           {questions.map(([q, a], index) => (
             <article className="faq-item" key={q}>
               <h3><span>Q.</span>{q}</h3>
-              <div className="faq-answer"><span>A</span><p>{a}{index === 8 && <> <a href="https://nannyme.love/cancellation-policy/">キャンセルポリシー</a></>}</p></div>
+              <div className="faq-answer"><span>A</span><p>{a}{index === 8 && <> <a href="/cancellation-policy/">キャンセルポリシー</a></>}</p></div>
             </article>
           ))}
         </div>
@@ -552,6 +553,138 @@ function NannyPage() {
   );
 }
 
+const legalPages = {
+  "/nanny-user-policy": {
+    title: "Nanny利用規約",
+    sources: [legalContent.nannyTerms],
+  },
+  "/me-user-policy": {
+    title: "ME利用規約",
+    sources: [legalContent.meTerms],
+  },
+  "/cancellation-policy": {
+    title: "キャンセルポリシー",
+    sources: [legalContent.nannyCancellation, legalContent.meCancellation],
+  },
+  "/privacy-policy": {
+    title: "プライバシーポリシー",
+    sources: [legalContent.privacy],
+  },
+  "/tokushoho": {
+    title: "特定商取引法に基づく表記",
+    sources: [legalContent.commerce],
+  },
+};
+
+function parseLegalSource(raw) {
+  const lines = raw.replace(/^\uFEFF/, "").replace(/\r/g, "").split("\n").map((line) => line.trim());
+  const sourceTitle = lines.shift() || "";
+  const date = /^\s*(?:制定・施行日|最終更新)[:：]/.test(lines[0] || "") ? lines.shift() : "";
+  const numberedSections = /利用規約|プライバシーポリシー/.test(sourceTitle);
+  const cancellationPolicy = /キャンセルポリシー/.test(sourceTitle);
+  const blocks = [];
+  let current = null;
+  let lastSectionNumber = 0;
+  const flush = () => {
+    if (current?.text) blocks.push(current);
+    current = null;
+  };
+  const append = (text) => {
+    if (!current) current = { type: "paragraph", text };
+    else {
+      const needsSpace = /[A-Za-z0-9]$/.test(current.text) && /^[A-Za-z0-9]/.test(text);
+      current.text += (needsSpace ? " " : "") + text;
+    }
+  };
+
+  for (const sourceLine of lines) {
+    let line = sourceLine.replace(/^(?:o|●|▪)\s*/, "");
+    if (!line) {
+      flush();
+      continue;
+    }
+
+    if (numberedSections && current) {
+      const hiddenSection = line.match(/(^|[^\d-])(\d{1,2})[.．]\s*(?=\S)/);
+      const sectionIndex = hiddenSection ? hiddenSection.index + hiddenSection[1].length : -1;
+      if (hiddenSection && sectionIndex > 0 && Number(hiddenSection[2]) === lastSectionNumber + 1) {
+        append(line.slice(0, sectionIndex).trim());
+        flush();
+        line = line.slice(sectionIndex);
+      }
+    }
+
+    if (/^【[^】]+】$/.test(line)) {
+      flush();
+      blocks.push({ type: "heading", text: line.slice(1, -1) });
+      continue;
+    }
+
+    const numberedHeading = line.match(/^(\d{1,2})[.．]\s*\S/);
+    if (numberedHeading || /^[（(][０-９0-9]+[）)]\s*\S/.test(line)) {
+      const sectionNumber = numberedHeading ? Number(numberedHeading[1]) : null;
+      if (cancellationPolicy || (numberedSections && sectionNumber !== null && sectionNumber <= lastSectionNumber)) {
+        flush();
+        current = { type: "clause", text: line };
+        continue;
+      }
+
+      flush();
+      if (numberedSections && sectionNumber !== null) lastSectionNumber = sectionNumber;
+      const mergedBody = numberedSections
+        ? line.match(/^(\d{1,2}[.．]\s*[^\n]{3,}?)(?=当社は|Nannyは|MEは|お客様は|万が一、|ME登録抹消後)/)
+        : null;
+      if (mergedBody) {
+        blocks.push({ type: "heading", text: mergedBody[1].trim() });
+        current = { type: "paragraph", text: line.slice(mergedBody[1].length).trim() };
+      } else {
+        blocks.push({ type: "heading", text: line });
+      }
+      continue;
+    }
+
+    if (/^(?:\d+-\d+[.．]?|[①-⑳]|\d+[)）])/.test(line)) {
+      flush();
+      current = { type: "clause", text: line };
+      continue;
+    }
+
+    if (/^「[^」]+」\s*[:：]/.test(line)) {
+      flush();
+      current = { type: "definition", text: line };
+      continue;
+    }
+
+    append(line);
+  }
+  flush();
+  return { sourceTitle, date, blocks };
+}
+
+function LegalPage({ page }) {
+  const documents = page.sources.map(parseLegalSource);
+  return (
+    <Layout pageClass="subpage legal-page">
+      <div className="page-width">
+        <PageTitle eyebrow="LEGAL">{page.title}</PageTitle>
+        <div className="legal-documents">
+          {documents.map((document) => (
+            <article className="legal-document" key={document.sourceTitle}>
+              {documents.length > 1 && <h2 className="legal-source-title">{document.sourceTitle}</h2>}
+              {document.date && <p className="legal-meta">{document.date}</p>}
+              <div className="legal-copy">
+                {document.blocks.map((block, blockIndex) => block.type === "heading"
+                  ? <h2 key={blockIndex}>{block.text}</h2>
+                  : <p className={`legal-${block.type}`} key={blockIndex}>{block.text}</p>)}
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
 function NotFoundPage() {
   return <Layout pageClass="subpage"><div className="page-width"><PageTitle>ページが見つかりません</PageTitle><a className="pill-button" href="/">HOMEへ戻る</a></div></Layout>;
 }
@@ -572,6 +705,7 @@ export function App() {
     "/english": EnglishPage,
     "/nanny": NannyPage,
   };
-  const Page = routes[path] || NotFoundPage;
+  const legalPage = legalPages[path];
+  const Page = routes[path] || (legalPage ? () => <LegalPage page={legalPage} /> : NotFoundPage);
   return <Page />;
 }
